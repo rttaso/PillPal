@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PillPal - Your Medicine Companion</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: Arial, sans-serif; background:#f4f7f9; color:#333; transition:all 0.3s ease; font-size:1em; }
+header { background:#4CAF50; color:white; padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+header h1 { font-size:2rem; margin-left:10px; }
+nav a { color:white; margin-left:1rem; text-decoration:none; font-weight:bold; }
+nav a:hover { text-decoration:underline; }
+main { padding:2rem; max-width:1200px; margin:0 auto; }
+section { margin-bottom:3rem; background:white; padding:2rem; border-radius:10px; box-shadow:0 4px 6px rgba(0,0,0,0.1); }
+section h2 { margin-bottom:1rem; color:#4CAF50; }
+table { width:100%; border-collapse:collapse; margin-top:1rem; }
+table th, table td { padding:0.8rem; border:1px solid #ddd; text-align:left; }
+table th { background-color:#eaf4ea; }
+#chatbot { position: fixed; bottom:20px; right:20px; width:300px; max-height:400px; border:1px solid #ccc; border-radius:10px; background:white; display:flex; flex-direction:column; box-shadow:0 4px 8px rgba(0,0,0,0.2); z-index:999; }
+#chatbot-header { background:#4CAF50; color:white; padding:0.5rem; border-top-left-radius:10px; border-top-right-radius:10px; text-align:center; font-weight:bold; }
+#chatbot-messages { flex:1; padding:0.5rem; overflow-y:auto; }
+#chatbot-input { display:flex; border-top:1px solid #ccc; }
+#chatbot-input input { flex:1; padding:0.5rem; border:none; border-bottom-left-radius:10px; }
+#chatbot-input button { background:#4CAF50; border:none; color:white; padding:0.5rem 1rem; cursor:pointer; border-bottom-right-radius:10px; }
+#chatbot-input button:hover { background:#45a049; }
+#accessibility { position:fixed; top:20px; right:20px; background:white; border:1px solid #ccc; padding:0.5rem; border-radius:10px; z-index:1000; }
+#accessibility button { margin:0 0.2rem; padding:0.3rem 0.6rem; cursor:pointer; }
+#searchBox { margin-top:1rem; padding:0.5rem; width:100%; border-radius:5px; border:1px solid #ccc; }
+
+/* Responsive Design */
+
+/* Smartphones (up to 600px) */
+@media only screen and (max-width: 600px) {
+  header { flex-direction: column; align-items: flex-start; }
+  header h1 { font-size:1.5rem; margin-left:0; margin-bottom:0.5rem; }
+  nav a { margin-left:0; margin-right:1rem; display:inline-block; margin-bottom:0.3rem; }
+  main { padding:1rem; }
+  section { padding:1rem; }
+  table th, table td { padding:0.5rem; font-size:0.85rem; }
+  #chatbot { width:90%; right:5%; bottom:10px; max-height:300px; }
+}
+
+/* Tablets (iPads, 601px - 900px) */
+@media only screen and (min-width: 601px) and (max-width: 900px) {
+  header h1 { font-size:1.8rem; }
+  table th, table td { padding:0.6rem; font-size:0.9rem; }
+  #chatbot { width:250px; max-height:350px; bottom:15px; right:15px; }
+}
+
+/* Small laptops (901px - 1200px) */
+@media only screen and (min-width: 901px) and (max-width: 1200px) {
+  header h1 { font-size:1.9rem; }
+  table th, table td { padding:0.7rem; font-size:0.95rem; }
+  #chatbot { width:280px; max-height:380px; }
+}
+
+/* Desktops (1201px and above) */
+@media only screen and (min-width: 1201px) {
+  header h1 { font-size:2rem; }
+  table th, table td { padding:0.8rem; font-size:1rem; }
+  #chatbot { width:300px; max-height:400px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center;">
+    <!-- Logo with original colors -->
+    <svg width="50" height="50" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <!-- Vertical Pill -->
+        <rect x="30" y="20" width="25" height="60" rx="12.5" ry="12.5" fill="#0492C2"/>
+        <line x1="30" y1="50" x2="55" y2="50" stroke="white" stroke-width="3"/>
+        <!-- Tilted Pill leaning against it -->
+        <g transform="translate(20, 0) rotate(-30 70 50)">
+            <rect x="45" y="20" width="25" height="60" rx="12.5" ry="12.5" fill="#1F456E"/>
+            <line x1="45" y1="50" x2="70" y2="50" stroke="white" stroke-width="3"/>
+        </g>
+    </svg>
+    <h1>PillPal</h1>
+  </div>
+  <nav>
+    <a href="#pharmacies">Pharmacies</a>
+    <a href="#appointments">Appointments</a>
+    <a href="#delivery">Delivery</a>
+  </nav>
+</header>
+
+<div id="accessibility">
+<button onclick="zoomIn()">A+</button>
+<button onclick="zoomOut()">A-</button>
+<button onclick="toggleDarkMode()">Dark Mode</button>
+</div>
+
+<main>
+<section id="pharmacies">
+<h2>Compare Medicine Prices</h2>
+<p>Search and compare medicines across PSP, Aversi, Pharmadepo, and GPC:</p>
+<input type="text" id="searchBox" placeholder="Search medicine..." onkeyup="filterTable()">
+<table id="medicine-table">
+<thead>
+<tr>
+<th>Medicine</th>
+<th>Pharmacy</th>
+<th>Price</th>
+<th>Availability</th>
+</tr>
+</thead>
+<tbody>
+<!-- Filtered results appear here -->
+</tbody>
+</table>
+</section>
+
+<section id="appointments">
+<h2>Schedule Appointments</h2>
+<form onsubmit="bookAppointment(event)">
+<label for="appointName">Name:</label><br>
+<input type="text" id="appointName" required><br><br>
+<label for="appointDate">Date:</label><br>
+<input type="date" id="appointDate" required><br><br>
+<button type="submit">Book Appointment</button>
+</form>
+</section>
+
+<section id="delivery">
+<h2>Delivery System</h2>
+<form onsubmit="orderDelivery(event)">
+<label for="deliverName">Name:</label><br>
+<input type="text" id="deliverName" required><br><br>
+<label for="deliverAddress">Address:</label><br>
+<input type="text" id="deliverAddress" required><br><br>
+<label for="deliverMedicine">Medicine:</label><br>
+<input type="text" id="deliverMedicine" required><br><br>
+<button type="submit">Order Delivery</button>
+</form>
+</section>
+</main>
+
+<div id="chatbot">
+<div id="chatbot-header">PillPal AI</div>
+<div id="chatbot-messages"><p>Hi! I can provide info on symptoms and general health inquiries.</p></div>
+<div id="chatbot-input">
+<input type="text" id="userMessage" placeholder="Ask me anything...">
+<button onclick="sendMessage()">Send</button>
+</div>
+</div>
+
+<script>
+// Medicines data
+const medicines = [
+  {name:"Buprenorphine/Naloxone", pharmacy:"PSP", price:"45 GEL", availability:"In Stock"},
+  {name:"Buprenorphine/Naloxone", pharmacy:"GPC", price:"40 GEL", availability:"In Stock"},
+  {name:"Carisoprodol", pharmacy:"Aversi", price:"12 GEL", availability:"In Stock"},
+  {name:"Celecoxib", pharmacy:"Pharmadepo", price:"20 GEL", availability:"In Stock"},
+  {name:"Codeine", pharmacy:"GPC", price:"18 GEL", availability:"Out of Stock"},
+  {name:"Cyclobenzaprine", pharmacy:"PSP", price:"15 GEL", availability:"In Stock"},
+  {name:"Diclofenac", pharmacy:"Aversi", price:"10 GEL", availability:"In Stock"},
+  {name:"Fentanyl Transdermal", pharmacy:"Pharmadepo", price:"90 GEL", availability:"Out of Stock"},
+  {name:"Hydrocodone", pharmacy:"GPC", price:"25 GEL", availability:"In Stock"},
+  {name:"Ibuprofen", pharmacy:"PSP", price:"7 GEL", availability:"In Stock"},
+   {name:"Ibuprofen", pharmacy:"Pharmadepo", price:"7 GEL", availability:"In Stock"},
+   {name:"Ibuprofen", pharmacy:"Aversi", price:"7 GEL", availability:"In Stock"},
+  {name:"Indomethacin", pharmacy:"Aversi", price:"13 GEL", availability:"In Stock"},
+  {name:"Nimesil", pharmacy:"PSP", price:"13 GEL", availability:"In Stock"},
+   {name:"Nimesil", pharmacy:"Pharmadepo", price:"12 GEL", availability:"In Stock"},
+    {name:"Nimesil", pharmacy:"Aversi", price:"14 GEL", availability:"In Stock"},
+     {name:"Dramina", pharmacy:"Aversi", price:"7 GEL", availability:"In Stock"},
+    {name:"Dramina", pharmacy:"PSP", price:"8 GEL", availability:"In Stock"}, 
+  {name:"Dramina", pharmacy:"Pharmadepo", price:"7 GEL", availability:"In Stock"},
+  {name:"Lidocaine", pharmacy:"Pharmadepo", price:"22 GEL", availability:"Out of Stock"}
+];
+
+// Render and filter
+const tableBody=document.querySelector('#medicine-table tbody');
+function renderTable(data){ 
+  tableBody.innerHTML=""; 
+  data.forEach(med=>{ 
+    const row=document.createElement('tr'); 
+    row.innerHTML=`<td>${med.name}</td><td>${med.pharmacy}</td><td>${med.price}</td><td>${med.availability}</td>`; 
+    tableBody.appendChild(row); 
+  }); 
+}
+function filterTable(){ 
+  const query=document.getElementById('searchBox').value.toLowerCase(); 
+  const filtered=medicines.filter(med=>med.name.toLowerCase().includes(query)); 
+  renderTable(filtered); 
+}
+
+// Chatbot
+function sendMessage(){ 
+  const input=document.getElementById('userMessage'); 
+  const msg=input.value.trim(); 
+  if(msg){ 
+    const chat=document.getElementById('chatbot-messages'); 
+    chat.innerHTML+=`<p><b>You:</b> ${msg}</p>`; 
+    let response="Sorry, I can't answer that right now."; 
+
+    if(msg.toLowerCase().includes("headache")) response="For headaches, rest and stay hydrated. If severe, see a doctor."; 
+    else if(msg.toLowerCase().includes("fever")) response="Monitor your temperature. If >102°F, seek medical help."; 
+    else if(msg.toLowerCase().includes("stomach ache")) response="Try drinking water and eating light foods. If pain persists, consult a doctor.";
+    else if(msg.toLowerCase().includes("pregnancy")) response="For pregnancy-related questions, always consult a certified gynecologist or midwife.";
+    else if(msg.toLowerCase().includes("broken leg") || msg.toLowerCase().includes("broken hand")) response="Seek immediate medical attention at a hospital or clinic for fractures.";
+    else if(msg.toLowerCase().includes("nausea")) response="Sit or lie down and sip water slowly. If vomiting is severe, see a doctor.";
+
+    chat.innerHTML+=`<p><b>PillPal AI:</b> ${response}</p>`; 
+    chat.scrollTop=chat.scrollHeight; 
+    input.value=""; 
+  } 
+}
+
+// Accessibility
+let zoomLevel=1;
+function zoomIn(){ zoomLevel+=0.1; document.body.style.fontSize=`${zoomLevel}em`; }
+function zoomOut(){ zoomLevel=Math.max(0.5,zoomLevel-0.1); document.body.style.fontSize=`${zoomLevel}em`; }
+let darkMode=false;
+function toggleDarkMode(){ 
+  darkMode=!darkMode; 
+  document.body.style.background=darkMode?"#121212":"#f4f7f9"; 
+  document.body.style.color=darkMode?"#eee":"#333"; 
+  document.querySelectorAll('section').forEach(sec=>sec.style.background=darkMode?"#1e1e1e":"white"); 
+}
+
+// Appointment & Delivery
+function bookAppointment(e){ 
+  e.preventDefault(); 
+  alert(`Appointment booked for ${document.getElementById('appointName').value} on ${document.getElementById('appointDate').value}`); 
+  document.getElementById('appointName').value=''; 
+  document.getElementById('appointDate').value=''; 
+}
+function orderDelivery(e){ 
+  e.preventDefault(); 
+  alert(`Delivery for ${document.getElementById('deliverMedicine').value} to ${document.getElementById('deliverName').value} at ${document.getElementById('deliverAddress').value} scheduled!`); 
+  document.getElementById('deliverName').value=''; 
+  document.getElementById('deliverAddress').value=''; 
+  document.getElementById('deliverMedicine').value=''; 
+}
+
+// Initial render
+renderTable(medicines);
+</script>
+
+</body>
+</html>
+
+
+
